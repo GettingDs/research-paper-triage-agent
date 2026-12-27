@@ -9,7 +9,7 @@ from tools import (
     verify_percentage_claim,
 )
 
-DEFAULT_MODEL_ID = "gemini-3.5-flash"
+DEFAULT_MODEL_ID = "gemini-4-helium"
 
 SAMPLE_ABSTRACT = (
     "We followed 48 adult patients with chronic fatigue who received daily Compound-X "
