@@ -44,11 +44,12 @@ def call_with_retry(fn, max_retries: int = 3, base_delay: float = 2.0):
 def run_triage_agent(
     abstract_text: str,
     api_key: str,
-    session_log: list,
+    session_log: list[dict],
     model_id: str = DEFAULT_MODEL_ID,
     max_steps: int = 5,
     on_progress=None,
 ) -> dict:
+    """Run the bounded triage agent loop and return report + tool trace."""
     def _log(msg: str) -> None:
         if on_progress:
             on_progress(msg)
@@ -57,16 +58,6 @@ def run_triage_agent(
         api_key=api_key,
         http_options=types.HttpOptions(timeout=60_000),  # 60s timeout per API call (ms)
     )
-
-def run_triage_agent(
-    abstract_text: str,
-    api_key: str,
-    session_log: list[dict],
-    model_id: str = DEFAULT_MODEL_ID,
-    max_steps: int = 5,
-) -> dict:
-    """Run the bounded triage agent loop and return report + tool trace."""
-    client = genai.Client(api_key=api_key)
     log_triage_record = make_log_triage_record(session_log)
 
     tools = [verify_percentage_claim, audit_study_rigor, log_triage_record]
@@ -87,11 +78,8 @@ def run_triage_agent(
     )
 
     trace = []
-        for step in range(1, max_steps + 1):
-        _log(f"Step {step}/{max_steps}: waiting for `{model_id}`...")
-        response = call_with_retry(...)
-
     for step in range(1, max_steps + 1):
+        _log(f"Step {step}/{max_steps}: waiting for `{model_id}`...")
         response = call_with_retry(
             lambda: client.models.generate_content(
                 model=model_id,
@@ -99,10 +87,6 @@ def run_triage_agent(
                 config=config,
             )
         )
-                for fc in tool_calls:
-            _log(f"Step {step}/{max_steps}: running `{fc.name}`...")
-            # existing tool execution code stays unchanged
-
 
         contents.append(response.candidates[0].content)
         calls = response.function_calls
@@ -117,6 +101,7 @@ def run_triage_agent(
 
         response_parts = []
         for call in calls:
+            _log(f"Step {step}/{max_steps}: running `{call.name}`...")
             args = dict(call.args) if call.args else {}
             func = tool_map.get(call.name)
             if func is None:
