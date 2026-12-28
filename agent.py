@@ -41,6 +41,22 @@ def call_with_retry(fn, max_retries: int = 3, base_delay: float = 2.0):
                 raise
             time.sleep(base_delay * (2 ** attempt))
 
+def run_triage_agent(
+    abstract_text: str,
+    api_key: str,
+    session_log: list,
+    model_id: str = DEFAULT_MODEL_ID,
+    max_steps: int = 5,
+    on_progress=None,
+) -> dict:
+    def _log(msg: str) -> None:
+        if on_progress:
+            on_progress(msg)
+
+    client = genai.Client(
+        api_key=api_key,
+        http_options=types.HttpOptions(timeout=60_000),  # 60s timeout per API call (ms)
+    )
 
 def run_triage_agent(
     abstract_text: str,
@@ -71,6 +87,10 @@ def run_triage_agent(
     )
 
     trace = []
+        for step in range(1, max_steps + 1):
+        _log(f"Step {step}/{max_steps}: waiting for `{model_id}`...")
+        response = call_with_retry(...)
+
     for step in range(1, max_steps + 1):
         response = call_with_retry(
             lambda: client.models.generate_content(
@@ -79,6 +99,10 @@ def run_triage_agent(
                 config=config,
             )
         )
+                for fc in tool_calls:
+            _log(f"Step {step}/{max_steps}: running `{fc.name}`...")
+            # existing tool execution code stays unchanged
+
 
         contents.append(response.candidates[0].content)
         calls = response.function_calls
