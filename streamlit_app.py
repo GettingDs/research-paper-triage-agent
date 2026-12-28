@@ -142,7 +142,8 @@ if run_live:
                     api_key=active_key,
                     session_log=st.session_state.triage_log,
                     model_id=model_id.strip() or DEFAULT_MODEL_ID,
-                    max_steps=max_steps,
+                    max_steps=max_steps, 
+                    on_progress=status.writen,
                 )
                 st.session_state.last_run = result
                 label = (
