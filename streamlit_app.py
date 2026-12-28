@@ -10,12 +10,19 @@ from agent import (
     run_offline_demo,
     run_triage_agent,
 )
+from fetcher import fetch_paper
 
 st.set_page_config(
     page_title="Research Paper Triage Agent",
     page_icon="🧪",
     layout="wide",
 )
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def cached_fetch_paper(raw_input: str) -> dict:
+    """Cache fetched abstracts for 1 hour to stay polite with PubMed/arXiv rate limits."""
+    return fetch_paper(raw_input)
 
 
 def get_api_key(sidebar_key: str) -> str:
@@ -33,11 +40,15 @@ def get_api_key(sidebar_key: str) -> str:
     return os.getenv("GEMINI_API_KEY", "").strip()
 
 
-# Initialize per-session state so users never see each other's records
+# Initialize per-session state
 if "triage_log" not in st.session_state:
     st.session_state.triage_log = []
 if "last_run" not in st.session_state:
     st.session_state.last_run = None
+if "abstract_text" not in st.session_state:
+    st.session_state.abstract_text = SAMPLE_ABSTRACT
+if "fetched_paper" not in st.session_state:
+    st.session_state.fetched_paper = None
 
 # Sidebar configuration
 with st.sidebar:
@@ -64,15 +75,39 @@ with st.sidebar:
 # Main header
 st.title("Research Paper Triage Agent")
 st.caption(
-    "Extracts study claims from raw abstracts and verifies math & methodological rigor "
+    "Fetches or accepts raw scientific abstracts and verifies math & methodological rigor "
     "with deterministic Python tools."
 )
 
-# Input panel
+# v2: Fetch paper bar (placed BEFORE text_area so session_state updates cleanly)
+f_col1, f_col2 = st.columns([4, 1], vertical_alignment="bottom")
+paper_input = f_col1.text_input(
+    "Fetch from PubMed or arXiv (optional)",
+    placeholder="Paste PMID/URL (e.g. 32678530) or arXiv ID/URL (e.g. 1706.03762)",
+)
+fetch_clicked = f_col2.button("Fetch Paper", width="stretch")
+
+if fetch_clicked:
+    with st.spinner("Fetching abstract..."):
+        try:
+            paper = cached_fetch_paper(paper_input)
+            st.session_state.fetched_paper = paper
+            st.session_state.abstract_text = f"{paper['title']}\n\n{paper['abstract']}"
+        except ValueError as exc:
+            st.error(str(exc))
+
+if st.session_state.fetched_paper:
+    p = st.session_state.fetched_paper
+    st.caption(
+        f"Loaded **{p['source']}** (`{p['paper_id']}`, {p['year']}): "
+        f"[{p['title']}]({p['url']})"
+    )
+
+# Input panel (bound to session_state.abstract_text)
 abstract_text = st.text_area(
-    "Paste a research abstract",
-    value=SAMPLE_ABSTRACT,
-    height=180,
+    "Paste or review research abstract",
+    key="abstract_text",
+    height=200,
     placeholder="Paste any scientific abstract here...",
 )
 
@@ -84,6 +119,8 @@ clear_log = col_clear.button("Clear Log", width="stretch")
 if clear_log:
     st.session_state.triage_log = []
     st.session_state.last_run = None
+    st.session_state.fetched_paper = None
+    st.session_state.abstract_text = SAMPLE_ABSTRACT
     st.rerun()
 
 if run_demo:
@@ -94,7 +131,7 @@ if run_demo:
 
 if run_live:
     if not abstract_text.strip():
-        st.warning("Paste an abstract before running the agent.")
+        st.warning("Paste or fetch an abstract before running the agent.")
     elif not active_key:
         st.warning("Add a Gemini API key in the sidebar (or App Secrets), or click **Run Offline Demo**.")
     else:
