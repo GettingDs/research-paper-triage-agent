@@ -139,7 +139,7 @@ def test_audit_study_rigor_missing_and_small_sample():
 
 def test_audit_study_rigor_meta_analysis_exempt_from_control():
     res = audit_study_rigor(
-        study_design="meta_analysis",
+        study_design="review_or_meta_analysis",
         sample_size=1200,
         has_control_group=False,
         claims_causal_effect=False,
