@@ -170,7 +170,18 @@ def test_log_triage_record_appends_to_session():
         rigor_flags=[],
         summary_note="Verified overall mortality rates.",
     )
-    assert res == {"status": "logged", "record_count": 1}
+    expected_record = {
+        "title_or_topic": "RECOVERY Trial",
+        "priority": "Pass",
+        "math_verified": True,
+        "rigor_flags": [],
+        "summary_note": "Verified overall mortality rates.",
+    }
+    assert res == {
+        "status": "logged",
+        "record_count": 1,
+        "record": expected_record,
+    }
     assert len(session_log) == 1
     assert session_log[0]["title_or_topic"] == "RECOVERY Trial"
     assert session_log[0]["priority"] == "Pass"
