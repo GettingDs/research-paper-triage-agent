@@ -143,7 +143,7 @@ if run_live:
                     session_log=st.session_state.triage_log,
                     model_id=model_id.strip() or DEFAULT_MODEL_ID,
                     max_steps=max_steps, 
-                    on_progress=status.writen,
+                    on_progress=status.write,
                 )
                 st.session_state.last_run = result
                 label = (
