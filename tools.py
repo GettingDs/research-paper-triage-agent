@@ -86,9 +86,7 @@ def make_log_triage_record(session_log: list[dict]):
         summary_note: str,
     ) -> dict:
         """Save a completed paper triage record.
-          True = percentage math checked and consistent
-          False = percentage math checked and inconsistent
-          None = no checkable numerator/denominator percentages in the abstract
+         math verified True if all percentage claims right,False if worng ,else None.
         Args:
             title_or_topic: Short title or subject of the paper.
             priority: Must be exactly "Pass", "Review", or "Reject".
