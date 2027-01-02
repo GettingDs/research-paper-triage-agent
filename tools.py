@@ -81,7 +81,7 @@ def make_log_triage_record(session_log: list[dict]):
     def log_triage_record(
         title_or_topic: str,
         priority: str,
-        math_verified: bool,
+        math_verified: optional[bool],
         rigor_flags: list[str],
         summary_note: str,
     ) -> dict:
