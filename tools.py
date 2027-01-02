@@ -81,16 +81,15 @@ def make_log_triage_record(session_log: list[dict]):
     def log_triage_record(
         title_or_topic: str,
         priority: str,
-        math_verified: optional[bool],
+        math_verified: Optional[bool],
         rigor_flags: list[str],
         summary_note: str,
     ) -> dict:
         """Save a completed paper triage record.
-         math verified True if all percentage claims right,False if worng ,else None.
         Args:
             title_or_topic: Short title or subject of the paper.
             priority: Must be exactly "Pass", "Review", or "Reject".
-            math_verified: True if all quantitative claims checked out, else False.
+            ​math_verified: True if all checkable percentage claims match, False if any are wrong, None if no numerator/denominator percentages exist.
             rigor_flags: List of red flag strings from audit_study_rigor (empty if none).
             summary_note: One concise sentence explaining the triage decision.
         """
